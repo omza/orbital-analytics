@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: spacex
+    schema: spacex_data
+    tables:
+      - name: launches
+        description: "SpaceX launch data including rocket, payload, and outcome information"
+      - name: rockets
+        description: "SpaceX rocket specifications and capabilities"
+      - name: payloads
+        description: "Payload details including mass, orbit, and customer information"
+      - name: launchpads
+        description: "Launch site information and geographic data"
+      - name: cores
+        description: "Core stage details and landing outcomes"
+      - name: capsules
+        description: "Space capsule details and status"

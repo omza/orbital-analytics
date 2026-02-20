@@ -1,0 +1,101 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: orbital-analytics-db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: orbital-analytics-grafana
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      GF_DATABASE_URL: postgres://${GF_DATABASE_USER}:${GF_DATABASE_PASSWORD}@${GF_DATABASE_HOST}:${GF_DATABASE_PORT}/${GF_DATABASE_NAME}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+
+  dagster:
+    build:
+      context: .
+      dockerfile: dagster_project/Dockerfile
+    container_name: orbital-analytics-dagster
+    env_file:
+      - .env
+    ports:
+      - "3001:3001"
+      - "3002:3002"
+    environment:
+      DAGSTER_POSTGRES_HOST: ${DAGSTER_POSTGRES_HOST}
+      DAGSTER_POSTGRES_PORT: ${DAGSTER_POSTGRES_PORT}
+      DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB}
+      DAGSTER_POSTGRES_USER: ${DAGSTER_POSTGRES_USER}
+      DAGSTER_POSTGRES_PASSWORD: ${DAGSTER_POSTGRES_PASSWORD}
+      DBT_POSTGRES_HOST: ${DBT_POSTGRES_HOST}
+      DBT_POSTGRES_PORT: ${DBT_POSTGRES_PORT}
+      DBT_POSTGRES_DB: ${DBT_POSTGRES_DB}
+      DBT_POSTGRES_USER: ${DBT_POSTGRES_USER}
+      DBT_POSTGRES_PASSWORD: ${DBT_POSTGRES_PASSWORD}
+      DLT_POSTGRES_HOST: ${DLT_POSTGRES_HOST}
+      DLT_POSTGRES_PORT: ${DLT_POSTGRES_PORT}
+      DLT_POSTGRES_DB: ${DLT_POSTGRES_DB}
+      DLT_POSTGRES_USER: ${DLT_POSTGRES_USER}
+      DLT_POSTGRES_PASSWORD: ${DLT_POSTGRES_PASSWORD}
+      DAGSTER_HOME: /opt/dagster
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./dagster_project:/opt/dagster/dagster_project
+      - ./dlt:/opt/dlt
+      - ./dbt:/opt/dbt
+      - ./.env:/opt/.env:ro
+
+  dlt_pipeline:
+    build:
+      context: .
+      dockerfile: dlt/Dockerfile
+    container_name: orbital-analytics-dlt
+    env_file:
+      - .env
+    environment:
+      DLT_POSTGRES_HOST: ${DLT_POSTGRES_HOST}
+      DLT_POSTGRES_PORT: ${DLT_POSTGRES_PORT}
+      DLT_POSTGRES_DB: ${DLT_POSTGRES_DB}
+      DLT_POSTGRES_USER: ${DLT_POSTGRES_USER}
+      DLT_POSTGRES_PASSWORD: ${DLT_POSTGRES_PASSWORD}
+      SPACEX_API_URL: ${SPACEX_API_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./dlt:/opt/dlt
+      - ./.env:/opt/.env:ro
+
+volumes:
+  postgres_data:
+  grafana_data:

@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    type: grafana-postgresql-datasource
+    access: proxy
+    isDefault: true
+    editable: true
+    uid: postgres
+    url: postgres:5432
+    user: orbital_user
+    database: orbital_analytics
+    jsonData:
+      postgresVersion: 1500
+      sslmode: disable
+    secureJsonData:
+      password: orbital_password

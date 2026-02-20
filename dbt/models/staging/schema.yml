@@ -1,0 +1,206 @@
+version: 2
+
+models:
+  - name: stg_launches
+    description: "Staging model for SpaceX launches"
+    columns:
+      - name: launch_id
+        description: "Unique identifier for the launch"
+        tests:
+          - unique
+          - not_null
+      - name: launch_name
+        description: "Name of the launch"
+        tests:
+          - not_null
+      - name: launch_date
+        description: "Date and time of launch in UTC"
+        tests:
+          - not_null
+      - name: launch_success
+        description: "Whether the launch was successful"
+      - name: rocket_id
+        description: "Foreign key to rockets"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_rockets')
+              field: rocket_id
+      - name: launchpad_id
+        description: "Foreign key to launchpads"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_launchpads')
+              field: launchpad_id
+      - name: upcoming
+        description: "Whether this is an upcoming launch"
+        tests:
+          - accepted_values:
+              values: [true, false]
+
+  - name: stg_rockets
+    description: "Staging model for SpaceX rockets"
+    columns:
+      - name: rocket_id
+        description: "Unique identifier for the rocket"
+        tests:
+          - unique
+          - not_null
+      - name: rocket_name
+        description: "Name of the rocket"
+        tests:
+          - not_null
+      - name: rocket_type
+        description: "Type of rocket"
+        tests:
+          - not_null
+
+  - name: stg_payloads
+    description: "Staging model for SpaceX payloads"
+    columns:
+      - name: payload_id
+        description: "Unique identifier for the payload"
+        tests:
+          - unique
+          - not_null
+      - name: payload_name
+        description: "Name of the payload"
+      - name: mass_kg
+        description: "Payload mass in kilograms"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 500000
+              config:
+                where: "mass_kg is not null"
+      - name: orbit
+        description: "Target orbit for the payload"
+        tests:
+          - accepted_values:
+              values: ['LEO', 'VLEO', 'ISS', 'GTO', 'GEO', 'PO', 'SO', 'SSO', 'MEO', 'HEO', 'TLI', 'TMI', 'ES-L1', 'BEO', 'HCO']
+              quote: true
+              config:
+                where: "orbit is not null"
+
+  - name: stg_launchpads
+    description: "Staging model for SpaceX launchpads"
+    columns:
+      - name: launchpad_id
+        description: "Unique identifier for the launchpad"
+        tests:
+          - unique
+          - not_null
+      - name: launchpad_name
+        description: "Name of the launchpad"
+        tests:
+          - not_null
+      - name: locality
+        description: "Location of the launchpad"
+        tests:
+          - not_null
+      - name: latitude
+        description: "Latitude coordinate"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: -90
+              max_value: 90
+              config:
+                where: "latitude is not null"
+      - name: longitude
+        description: "Longitude coordinate"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: -180
+              max_value: 180
+              config:
+                where: "longitude is not null"
+
+  - name: int_launch_details
+    description: "Intermediate model joining launch details with rockets, payloads, and launchpads"
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - launch_id
+            - payload_name
+    columns:
+      - name: launch_id
+        description: "Unique identifier for the launch"
+        tests:
+          - not_null
+      - name: launch_name
+        description: "Name of the launch"
+        tests:
+          - not_null
+      - name: rocket_name
+        description: "Name of the rocket"
+        tests:
+          - not_null
+
+  - name: kpi_tons_to_leo
+    description: "KPI model calculating total payload mass to Low Earth Orbit"
+    columns:
+      - name: month
+        description: "Month of the launch"
+        tests:
+          - not_null
+      - name: rocket_name
+        description: "Name of the rocket"
+        tests:
+          - not_null
+      - name: total_launches
+        description: "Total number of launches"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: total_mass_kg
+        description: "Total payload mass in kilograms"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              config:
+                where: "total_mass_kg is not null"
+      - name: total_tons_to_leo
+        description: "Total payload mass in tons"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              config:
+                where: "total_tons_to_leo is not null"
+
+  - name: kpi_launch_success_rate
+    description: "KPI model calculating launch success rate by rocket type"
+    columns:
+      - name: month
+        description: "Month of the launch"
+        tests:
+          - not_null
+      - name: rocket_name
+        description: "Name of the rocket"
+        tests:
+          - not_null
+      - name: total_launches
+        description: "Total number of launches"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: launch_success_rate_pct
+        description: "Launch success rate as percentage"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
+              config:
+                where: "launch_success_rate_pct is not null"
+
+  - name: kpi_geo_provider_state
+    description: "KPI model for geographic distribution of launches"
+    columns:
+      - name: region
+        description: "Region of the launchpad"
+        tests:
+          - not_null
+      - name: launchpad_name
+        description: "Name of the launchpad"
+        tests:
+          - not_null
