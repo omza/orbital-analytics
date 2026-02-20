@@ -3,22 +3,22 @@
 echo "🚀 Starting Orbital Analytics Platform..."
 
 echo "📦 Building Docker containers..."
-docker-compose build
+docker compose build
 
 echo "🗄️ Starting PostgreSQL..."
-docker-compose up -d postgres
+docker compose up -d postgres
 
 echo "⏳ Waiting for PostgreSQL to be ready..."
 sleep 10
 
 echo "🔧 Starting Dagster..."
-docker-compose up -d dagster
+docker compose up -d dagster
 
 echo "📊 Starting Grafana..."
-docker-compose up -d grafana
+docker compose up -d grafana
 
 echo "🔄 Starting dlt pipeline..."
-docker-compose up -d dlt_pipeline
+docker compose up -d dlt_pipeline
 
 echo ""
 echo "✅ Orbital Analytics Platform is ready!"
