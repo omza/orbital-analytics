@@ -12,7 +12,7 @@ from dagster import (
 import subprocess
 import sys
 import os
-from typing import Dict, Any, Optional
+from typing import Optional
 from pydantic import Field
 
 
@@ -57,7 +57,7 @@ def extract_spacex_data(context: OpExecutionContext, config: ExtractionConfig) -
 
     result = load_spacex_data()
 
-    context.log.info(f"Data extraction completed successfully")
+    context.log.info("Data extraction completed successfully")
     context.log.info(
         f"Records loaded - Launches: {result.get('launches', 0)}, "
         f"Rockets: {result.get('rockets', 0)}, "
@@ -102,7 +102,9 @@ def run_dbt_transformations(context: OpExecutionContext, config: DbtConfig) -> N
         context.log.info("dbt transformations completed successfully")
 
         lines = result.stdout.split("\n")
-        models_run = [l for l in lines if "completed successfully" in l.lower()]
+        models_run = [
+            line for line in lines if "completed successfully" in line.lower()
+        ]
         context.log.info(f"Models processed: {len(models_run)}")
 
     except subprocess.TimeoutExpired:
@@ -140,7 +142,7 @@ def validate_data_quality(context: OpExecutionContext, config: DbtConfig) -> Non
         context.log.info("Data quality checks passed")
 
         lines = result.stdout.split("\n")
-        passed_tests = [l for l in lines if "pass" in l.lower()]
+        passed_tests = [line for line in lines if "pass" in line.lower()]
 
         context.log.info(f"Tests passed: {len(passed_tests)}")
 

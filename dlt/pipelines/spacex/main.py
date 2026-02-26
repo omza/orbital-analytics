@@ -231,7 +231,7 @@ def load_spacex_data() -> dict[str, Any]:
     source = spacex_source()
 
     try:
-        result = pipeline.run(source)
+        _ = pipeline.run(source)
 
         load_info = {
             "launches": len(list(get_launches())),
@@ -271,7 +271,7 @@ def load_spacex_data_incremental() -> dict[str, Any]:
             logger.info(f"Loading {table_name} data...")
             data = fetch_func()
 
-            info = pipeline.run(
+            _ = pipeline.run(
                 data, table_name=table_name, write_disposition="merge", primary_key="id"
             )
 
